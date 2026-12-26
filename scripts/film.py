@@ -481,15 +481,15 @@ def lane(c: Page, r: Rect, run: Run, artist: Artist, name: str, metres: float, c
     artist.put(c, run.trial, (x0 - run.trial.start_x * scale, ground), scale)
     c.clip(None)
     far, reached = f"{max(0.0, run.far()):.1f} m", run.trial.success
+    if run.trial.done and run.ended is None:
+        run.ended = c.now
+        if reached:
+            c.cues.append((round(c.now, 4), "goal"))
     if not c.loud:
         c.text(name, (r.x + 14, r.y + 8), "title", color)
         c.text(far, (r.right - 14, r.y + 8), "title", GOOD if reached else INK, "right")
         return
     c.say(name, (r.x + 14, r.y + 8), "lane", color)
-    if run.trial.done and run.ended is None:
-        run.ended = c.now
-        if reached:
-            c.cues.append((round(c.now, 4), "goal"))
     since = (c.now - run.ended) / 0.45 if run.ended is not None else 1.0      # the final number swells for a moment
     image = c.fonts.lane.render(far, True, GOOD if reached else INK)
     wide, high = (v / c.scale for v in image.get_size())
@@ -700,7 +700,7 @@ def ending(c: Page, seconds: float):
     run, artist = Run(evo.champion().genome, evo.cfg, 1.0), Artist(Scenery(BACKGROUND, BACKGROUND))
     if c.loud:
         word = Evolving(c, "Evolve it.", 104, 5.1)                   # as the first scene says "It evolved."
-        stamp = Stamp(c, "COMING SOON", seconds - music.BAR)         # on the last note of the music
+        stamp = Stamp(c, "FREE ON GITHUB", seconds - music.BAR)         # on the last note of the music
         c.cues.append((round(word.lands, 4), "word"))
     for t in frames(seconds):
         run.move(1 / FPS)
@@ -1118,8 +1118,10 @@ def film_scene(film: str, number: int, out: str, ffmpeg: str) -> None:
          "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", *encoder(ffmpeg), "-pix_fmt", "yuv420p", "-g", str(FPS),
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", out], stdin=subprocess.PIPE)
     cues: list[tuple[float, str]] = []
-    for picture in shots(film, number, cues):
+    count = 0
+    for count, picture in enumerate(shots(film, number, cues), 1):
         camera.stdin.write(pygame.image.tobytes(picture, "RGB"))
+    cues.append((count / FPS, "end"))
     camera.stdin.close()
     if camera.wait():
         raise SystemExit("ffmpeg failed")
@@ -1128,22 +1130,23 @@ def film_scene(film: str, number: int, out: str, ffmpeg: str) -> None:
 
 def soundtrack(film: str, folder: Path) -> Path:
     """The music for a film, which follows what its scenes noted."""
-    moments, start = [], 0.0
+    moments, start, last = [], 0.0, 0.0
     for n, (_, seconds) in enumerate(FILMS[film][2]):
-        moments += [(start + at, kind) for at, kind in json.loads((folder / f"{film}-{n}.json").read_text())]
-        start += seconds
+        noted = json.loads((folder / f"{film}-{n}.json").read_text())
+        moments += [(start + at, kind) for at, kind in noted]
+        last = start                                      # some scenes know only afterwards how long they are
+        start += seconds or max(at for at, _ in noted)
     path = folder / f"{film}.wav"
-    music.write(path, music.compose(start, moments))
+    music.write(path, music.compose(start, moments) if film == "clip" else music.smooth(start, last, moments))
     return path
 
 
 def join(film: str, folder: Path, ffmpeg: str) -> None:
-    """Put the scenes one after another, and the music under them if the film has any."""
+    """Put the scenes one after another, and the music under them."""
     parts, out = folder / f"{film}.txt", ROOT / FILMS[film][1]
     parts.write_text("".join(f"file '{(folder / f'{film}-{n}.mp4').resolve().as_posix()}'\n" for n in range(len(FILMS[film][2]))))
     out.parent.mkdir(exist_ok=True)
-    sound = [] if film != "clip" else ["-i", str(soundtrack(film, folder)), "-map", "0:v", "-map", "1:a",
-                                       "-c:a", "aac", "-b:a", "320k"]
+    sound = ["-i", str(soundtrack(film, folder)), "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k" if film == "clip" else "192k"]
     subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(parts), *sound, "-c:v", "copy",
                     "-movflags", "+faststart", str(out)], check=True)
     print(f"{out.relative_to(ROOT)}: {out.stat().st_size / 1e6:.1f} MB")

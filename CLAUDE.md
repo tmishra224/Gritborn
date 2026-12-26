@@ -12,7 +12,7 @@ once, in `mechgenesis/__init__.py`.
 - `runs/` holds the user's saved experiments and is not reproducible quickly. Never clear it; delete
   only what you made in the same session.
 - `scripts/film.py` makes the tutorial (`docs/tutorial.mp4`), and an upright clip and pictures in `runs/film`.
-  `scripts/lettering.py` moves the clip's words, `scripts/music.py` computes its music.
+  `scripts/lettering.py` moves the clip's words, `scripts/music.py` computes the music of both.
 - Public on GitHub: tmishra224/Gritborn, branch `main` only. Push only when the user asks, and never the older local
   branches. Commit with the noreply address set in this repository. `runs/` is not in Git.
 

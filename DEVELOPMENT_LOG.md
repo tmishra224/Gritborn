@@ -803,3 +803,14 @@ generations and the same winner (`built_in.py same`).
 - **Moon walk ends at generation 45**, not 49. The winner of generation 46 (#4376) arrived in the usual calculation but got only 4.4 m in one
   twice as fine, so it lived off rounding. On flat ground the program does not test for that; only the hard worlds do.
 - The tutorial was filmed before that. Its "First steps" is the old one: 517 of its 4,019 changed copies beat their parent, now 549.
+
+## 2026-12-26: music for the tutorial, asked for by the user
+
+`scripts/music.py` has a second song, `smooth`: held chords that share most of their notes, wooden bars walking through them, and a
+tune that comes and goes, at 80 beats a minute and without drums. Nothing is a recording. It comes to rest when the name appears
+at the end, and has bells when the winner of the race crosses the line, at 42.8 s.
+
+- The picture is untouched: the sound was added to the finished film, whose picture stream is the same, byte for byte. If the
+  tutorial is ever filmed again, `scripts/film.py` puts the song under it by itself.
+- Measured, not heard: -18 LUFS (the clip has -14), at most 2.1 dB from one bar to the next, and that at the bells. Never silent
+  before the last chord dies away, and no two notes of a bar lie a half step apart.

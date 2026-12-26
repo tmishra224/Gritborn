@@ -1,12 +1,14 @@
-"""The music of the clip, worked out note by note. film.py calls it.
+"""The music of the films, worked out note by note. film.py calls it.
 
-Nothing here is a recording or anyone else's tune: every sound is computed from sine waves and noise, so the clip can be
-posted anywhere. It is one song from the first picture to the last: wooden bars, a bass, a held chord and light drums, 100
+Nothing here is a recording or anyone else's tune: every sound is computed from sine waves and noise, so the films can be
+shown anywhere. The clip has one song from the first picture to the last: wooden bars, a bass, a held chord and light drums, 100
 beats a minute, with one short tune that keeps coming back. It grows by adding players, never by getting louder all at once.
 No effects, no sweeps, no rumble and no silences: the user disliked each of those. The players follow the picture as
 musicians would: a chord when a scene begins, a note on every coloured word, bells at the finish line, and a climax when
-the title falls into place. The hard worlds have nothing of their own: the user did not like it. The same clip always gets
-the same music.
+the title falls into place. The hard worlds have nothing of their own: the user did not like it.
+
+The tutorial has a song of its own (`smooth`), because people read while it plays: slower, softer and without drums. Chords
+melt into each other, wooden bars walk through them, and the tune comes and goes. The same film always gets the same music.
 """
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ RATE, TAU = 48000, 2 * np.pi
 BEAT = 0.6                                                # the same as in film.py
 BAR = 4 * BEAT
 LOUDNESS, PEAK = -14.0, 0.785                             # in LUFS, as loud as clips usually are; true peaks stay under -1.5 dB
+QUIET = -18.0                                             # the tutorial's: something to read by
 BELLS = (72, 76, 79, 84, 88)                              # C E G C E, as MIDI notes
 
 # The song, bar by bar: its chord, and how many play, from 0 (a last chord) to 6. The scenes begin at bars 0, 2, 5 and 8,
@@ -45,6 +48,19 @@ SPECIAL = {
     25: ((0, 79), (3, 77), (6, 74), *((8 + k, n) for k, n in enumerate((71, 72, 74, 76, 77, 79, 81, 83)))),      # a run up to the title
     26: ((0, 84), (3, 79), (6, 84), (10, 86), (12, 88)), 27: ((0, 89), (3, 84), (6, 81), (8, 83), (11, 86), (14, 83)),
     28: ((0, 84), (3, 79), (6, 76), (10, 74), (12, 72))}
+
+
+# The tutorial's song. Neighbouring chords share most of their notes, and those are held, not struck again. No two notes of
+# a bar lie a half step apart, which would grate.
+SLOW = "C Am F G  C Am F Gs  C Em F G  Am F C G  C Am F Gs  C Em F G  Am Em F C  Dm Am F G  C Am F Gs  Am Em F Dm G".split()
+VOICES = [int(c) for c in "0000 1111 1111 2222 0000 1111 2222 2222 0000 22222".replace(" ", "")]      # 1: the tune, 2: in octaves
+HELD = {"C": (48, (55, 60, 62, 64)), "Am": (45, (55, 57, 60, 64)), "F": (41, (55, 57, 60, 64)), "G": (43, (55, 59, 62, 64)),
+        "Gs": (43, (53, 57, 60, 62)), "Em": (40, (55, 59, 62, 64)), "Dm": (50, (55, 57, 60, 62))}
+# As (eighth of the bar, note): a climb in one bar and its answer in the next, like the clip's tune.
+ASK = {"C": ((0, 67), (2, 72), (4, 76)), "Am": ((0, 69), (2, 72), (4, 76)), "F": ((0, 72), (2, 76), (4, 79)),
+       "Dm": ((0, 69), (2, 72), (4, 74)), "G": ((0, 71), (2, 74), (4, 79))}
+REPLY = {"Am": ((0, 76), (3, 74), (4, 72)), "G": ((0, 74), (3, 76), (4, 71)), "Gs": ((0, 74), (3, 72), (4, 69)),
+         "Em": ((0, 79), (3, 76), (4, 74)), "F": ((0, 76), (3, 74), (4, 72)), "C": ((0, 79), (3, 76), (4, 72)), "Dm": ((0, 76), (3, 72), (4, 74))}
 
 
 def clock(seconds: float) -> np.ndarray:
@@ -95,12 +111,19 @@ def bass(note: int, seconds: float) -> np.ndarray:
 
 
 @lru_cache(None)
-def pad(notes: tuple[int, ...], seconds: float) -> np.ndarray:
+def keys(note: int) -> np.ndarray:
+    """A soft piano, more felt than hammer."""
+    f, t = pitch(note), clock(3.0)
+    return soft(sum(a * np.sin(TAU * m * f * t) * np.exp(-t / d) for m, a, d in ((1, 0.8, 1.1), (2, 0.2, 0.6), (3, 0.06, 0.3))), 0.012, 0.5)
+
+
+@lru_cache(None)
+def pad(notes: tuple[int, ...], seconds: float, rise: float = 0.12, fall: float = 0.5) -> np.ndarray:
     """A held chord, in stereo: every note three times, slightly out of tune with itself."""
-    t = clock(seconds + 0.5)
+    t = clock(seconds + fall)
     ears = (sum(np.sin(TAU * n * pitch(note + cents / 100 * side) * t + 1.7 * i + 2.1 * j + 0.9 * side * n) / n ** 2.2
                 for i, note in enumerate(notes) for j, cents in enumerate((-6, 1, 7)) for n in range(1, 6)) for side in (-1, 1))
-    return np.stack([soft(x / 9, 0.12, 0.5) for x in ears])
+    return np.stack([soft(x / 9, rise, fall) for x in ears])
 
 
 @lru_cache(None)
@@ -221,17 +244,36 @@ def band(seconds: float, words=()) -> np.ndarray:
         note = NOTES[name[int(t % BAR * len(name) / BAR)]][1][2] + 12
         m.add(marimba(note), t, 0.26, 0.25, 0.5)
         m.add(bell(note), t, 0.06, 0.25, 0.7)
-    x = m.finish()
-    f = np.fft.rfftfreq(m.n, 1 / RATE)                    # a little darker, by up to 1.7 dB: high notes soon take all the space
-    return np.fft.irfft(np.fft.rfft(x) * 10 ** (-1.7 / 20 * f ** 2 / (f ** 2 + 1000 ** 2)), m.n)
+    return darker(m.finish(), 1.7)
+
+
+def darker(x: np.ndarray, much: float) -> np.ndarray:
+    """High notes soon take all the space: turn them down, by up to `much` dB."""
+    n = handy(x.shape[1])
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    return np.fft.irfft(np.fft.rfft(x, n) * 10 ** (-much / 20 * f ** 2 / (f ** 2 + 1000 ** 2)), n)[:, :x.shape[1]]
+
+
+@lru_cache(None)
+def handy(n: int) -> int:
+    """The next length that has no prime factor above 5. Transforms of other lengths take up to ten times as long."""
+    while True:
+        rest = n
+        for p in (2, 3, 5):
+            while rest % p == 0:
+                rest //= p
+        if rest == 1:
+            return n
+        n += 1
 
 
 def heard(x: np.ndarray) -> np.ndarray:
     """What the ear makes of it, as in ITU-R BS.1770: highs count for more, and the lowest lows for nothing."""
-    z = np.exp(-1j * TAU * np.fft.rfftfreq(x.shape[1], 1 / RATE) / RATE)
+    n = handy(x.shape[1])
+    z = np.exp(-1j * TAU * np.fft.rfftfreq(n, 1 / RATE) / RATE)
     shelf = (1.53512485958697 - 2.69169618940638 * z + 1.19839281085285 * z ** 2) / (1 - 1.69065929318241 * z + 0.73248077421585 * z ** 2)
     floor = (1 - 2 * z + z ** 2) / (1 - 1.99004745483398 * z + 0.99007225036621 * z ** 2)
-    return np.fft.irfft(np.fft.rfft(x) * shelf * floor, x.shape[1])
+    return np.fft.irfft(np.fft.rfft(x, n) * shelf * floor, n)[:, :x.shape[1]]
 
 
 def loudness(x: np.ndarray) -> float:
@@ -246,13 +288,10 @@ def loudness(x: np.ndarray) -> float:
     return level(blocks[-0.691 + 10 * np.log10(blocks) > level(blocks) - 10]) if len(blocks) else -99.0
 
 
-def ride(x: np.ndarray) -> np.ndarray:
-    """A hand on the volume: from bar to bar the song may only grow a little, however many are playing."""
-    size = round(BAR * RATE)
-    bars = 10 * np.log10((heard(x).reshape(2, -1, size) ** 2).mean((0, 2)))
-    n = len(bars)
-    wish = np.interp(np.arange(n), (0, 11, TITLE - 2, TITLE - 1, TITLE, TITLE + 1, n - 2), (-2.5, 0, 0, 0.6, 2.5, 1.5, 0))
-    gain = wish - bars
+def ride(x: np.ndarray, bar: float, wish: np.ndarray) -> np.ndarray:
+    """A hand on the volume: every bar gets the level it is wished to have, in dB, however many are playing."""
+    size, n = round(bar * RATE), len(wish)
+    gain = wish - 10 * np.log10((heard(x)[:, :n * size].reshape(2, n, size) ** 2).mean((0, 2)))
     gain[-1] = gain[-2]                                   # the last chord dies away as it likes
     at = np.arange(n) * size + np.array([[0], [size - 0.25 * RATE]])                       # it moves just before a new bar
     return x * 10 ** (np.interp(np.arange(x.shape[1]), at.T.ravel(), np.repeat(gain, 2)) / 20)
@@ -275,18 +314,59 @@ def compose(seconds: float, moments=()) -> np.ndarray:
     """The song for a film in which (second, "word" or "goal") happens. Left and right, -1 to 1."""
     if abs(seconds - len(CHORD) * BAR) > 1e-6 or len(PLAYERS) != len(CHORD):
         raise ValueError(f"the song lasts {len(CHORD) * BAR:.1f} s and the film {seconds:.1f} s")
-    x = ride(band(seconds, [t for t, kind in moments if kind == "word"]))
-    x *= 10 ** ((LOUDNESS - loudness(x)) / 20)
+    n = len(CHORD)                                        # from bar to bar it may only grow a little
+    wish = np.interp(np.arange(n), (0, 11, TITLE - 2, TITLE - 1, TITLE, TITLE + 1, n - 2), (-2.5, 0, 0, 0.6, 2.5, 1.5, 0))
+    return finished(ride(band(seconds, [t for t, kind in moments if kind == "word"]), BAR, wish), moments, LOUDNESS, 0.17)
+
+
+def smooth(seconds: float, last: float, moments=()) -> np.ndarray:
+    """The song for a film to read along with. It comes to rest at the second `last`, and dies away until the end."""
+    m, rng, bar = Mix(seconds), np.random.default_rng(5), last / len(SLOW)
+    human = lambda: 1 + 0.12 * (rng.random() - 0.5)
+    late = lambda: 0.012 * rng.random()
+    chords = [HELD[name] for name in SLOW] + [(48, (55, 60, 64, 67))]
+    for note in {n for _, notes in chords for n in notes}:                    # every voice is held for as long as it is needed
+        there = [note in notes for _, notes in chords] + [False]
+        for a in (b for b, on in enumerate(there) if on and not (b and there[b - 1])):
+            z = there.index(False, a)
+            end = z == len(there) - 1
+            m.add(pad((note,), last - a * bar + 1.5 if end else (z - a) * bar, 1.0 if a else 0.4, 3.0 if end else 1.2),
+                  max(0, a * bar - 0.4), 0.16, room=0.4)
+    for b, (root, notes) in enumerate(chords[:-1]):
+        at, much = b * bar, VOICES[b]
+        m.add(pad((root + 12,), bar, 0.3, 0.6), at, 0.10)
+        for s, note in ((0, root), (4, root), (7, root + 12)):
+            m.add(bass(note, 1.4), at + s * bar / 8 + late(), (0.34 if s == 0 else 0.20) * human())
+        figure = sorted(n + 12 for n in notes)            # wooden bars, walking up and down the chord
+        for s, k in enumerate((0, 1, 2, 3, 2, 1, 2, 3) if b % 2 == 0 else (1, 2, 3, 2, 1, 0, 1, 2)):
+            m.add(marimba(figure[k]), at + s * bar / 8 + late(), (0.13 if s % 4 == 0 else 0.095) * human(), 0.45 * (-1) ** s, 0.6)
+        for s, note in (ASK if b % 2 == 0 else REPLY)[SLOW[b]] if much else ():
+            t, hard = at + s * bar / 8 + late(), human()
+            m.add(marimba(note), t, 0.17 * hard, 0.15, 0.5)
+            m.add(keys(note), t, 0.13 * hard, 0.0, 0.5)
+            if much > 1:
+                m.add(keys(note - 12), t, 0.12 * hard, -0.15, 0.4)
+    m.add(bass(48, 2.5), last, 0.24)                      # the last chord, from the bottom up
+    for k, note in enumerate((48, 55, 60, 64, 67, 72, 76)):
+        for sound, level in ((marimba, 0.09), (keys, 0.07)):
+            m.add(sound(note), last + 0.07 * k, level, -0.4 + 0.13 * k, 0.6)
+    x = ride(darker(m.finish(), 2.0), bar, np.array([0.0 if much else -1.2 for much in VOICES]))
+    return finished(x, moments, QUIET, 0.08, 1.0)
+
+
+def finished(x: np.ndarray, moments, loud: float, bells: float, fade: float = 0.4) -> np.ndarray:
+    """With bells at every finish line, `loud` as a whole, and quiet at the very end."""
+    x = x * 10 ** ((loud - loudness(x)) / 20)
     for goal in [t for t, kind in moments if kind == "goal"]:
-        m = Mix(seconds)
+        m = Mix(x.shape[1] / RATE)
         for k, note in enumerate(BELLS):                  # climbing from left to right
             for sound in (bell, marimba):
-                m.add(sound(note), goal + k * BEAT / 8, 0.17, -0.5 + 0.25 * k, 0.7)
+                m.add(sound(note), goal + k * BEAT / 8, bells, -0.5 + 0.25 * k, 0.7)
         x += m.finish()
-    x *= np.minimum(1, (len(x[0]) - 1 - np.arange(len(x[0]))) / (0.4 * RATE))
+    x *= np.minimum(1, (len(x[0]) - 1 - np.arange(len(x[0]))) / (fade * RATE))
     out, gain = x, 1.0
     for _ in range(4):
-        gain *= 10 ** ((LOUDNESS - loudness(out)) / 20)
+        gain *= 10 ** ((loud - loudness(out)) / 20)
         out = limit(x * gain)
     return out
 

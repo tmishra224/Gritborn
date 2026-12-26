@@ -7,7 +7,7 @@ There is no AI model in it and nothing is trained: only physics, chance and time
 
 [![The best machines of generations 0, 2, 4, 5 and 49 on the same course, each further than the one before](docs/generations.png)](docs/tutorial.mp4)
 
-**[Watch the tutorial](docs/tutorial.mp4)** (two minutes, captions, no sound)
+**[Watch the tutorial](docs/tutorial.mp4)** (two minutes, captions, soft music)
 
 ## Start it
 

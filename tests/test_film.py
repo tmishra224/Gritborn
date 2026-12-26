@@ -78,7 +78,7 @@ def test_a_word_evolves_and_what_is_right_survives():
 def test_the_stamp_hits_on_the_last_note_and_stays_in_the_picture():
     pygame.init()
     page, seconds = film.Page(film.TALL, True), film.FILMS["clip"][2][-1][1]
-    stamp = film.Stamp(page, "COMING SOON", seconds - music.BAR)
+    stamp = film.Stamp(page, "FREE ON GITHUB", seconds - music.BAR)
     start = sum(s for _, s in film.FILMS["clip"][2][:-1])
     assert abs(start + stamp.lands - (len(music.CHORD) - 1) * music.BAR) < 1e-6
     assert stamp.jolt(stamp.lands - 0.01) == 0 and stamp.jolt(stamp.lands) > 5 and abs(stamp.jolt(stamp.lands + 0.6)) < 0.01
@@ -132,6 +132,24 @@ def test_the_music_is_one_even_song_that_follows_the_picture():
     assert abs((x - plain)[:, round(20.5 * music.RATE):round(20.99 * music.RATE)]).max() < 0.1 < abs((x - plain)[:, 21 * music.RATE:round(21.2 * music.RATE)]).max()
     with pytest.raises(ValueError):
         music.compose(seconds + 1)
+
+
+def test_the_tutorial_has_smooth_music():
+    last, moments = 41.0, [(14.25, "goal"), (45.0, "end")]                  # the same song in a third of the time
+    with ThreadPoolExecutor(3) as pool:
+        plain, x, again = pool.map(lambda m: music.smooth(45.0, last, m), ((), moments, moments))
+    assert (x == again).all() and x.shape == (2, 45 * music.RATE) and abs(x).max() <= music.PEAK + 1e-6
+    assert abs(music.loudness(x) - music.QUIET) < 0.5 and abs(x[:, -1]).max() < 1e-6
+    strong = lambda sound, a, b: 20 * np.log10(np.sqrt((sound[:, round(a * music.RATE):round(b * music.RATE)] ** 2).mean()))
+    bars = [strong(plain, at, at + 1) for at in range(42)]
+    assert max(abs(a - b) for a, b in zip(bars, bars[1:])) < 2              # never suddenly loud
+    assert min(strong(plain, at, at + 0.15) for at in np.arange(0, last + 1, 0.15)) > -34                   # and never silent
+    assert 0.5 < strong(x, 14.3, 15) - strong(plain, 14.3, 15) < 5          # bells at the finish line
+    for b, name in enumerate(music.SLOW):                                   # nothing in a bar grates
+        root, notes = music.HELD[name]
+        tune = (music.ASK if b % 2 == 0 else music.REPLY)[name]             # and there is a tune for every chord, where it falls
+        every = {root, root + 12, *notes, *(n + 12 for n in notes), *(n for _, n in tune)}
+        assert not any(n + 1 in every for n in every)
 
 
 def test_the_hand_can_use_the_window():

@@ -1,0 +1,74 @@
+[
+ {
+  "file": "first-steps.json.gz",
+  "title": "First steps",
+  "about": "Flat ground and Earth's gravity: the simplest world."
+ },
+ {
+  "file": "moon-walk.json.gz",
+  "title": "Moon walk",
+  "about": "A sixth of Earth's gravity, as on the Moon."
+ },
+ {
+  "file": "on-ice.json.gz",
+  "title": "On ice",
+  "about": "Hardly any grip. It took 24 generations to reach the goal."
+ },
+ {
+  "file": "heavyweight.json.gz",
+  "title": "Heavyweight",
+  "about": "Twice Earth's gravity. It took 37 generations to reach the goal."
+ },
+ {
+  "file": "obstacle-course.json.gz",
+  "title": "Obstacle course",
+  "about": "Slopes, steps and gaps. It crosses from 95 of 100 starts it had never tried."
+ },
+ {
+  "file": "sense-of-balance.json.gz",
+  "title": "Sense of balance",
+  "about": "A tilt sensor drives its motor. With the sensor held still, it goes nowhere."
+ },
+ {
+  "file": "canyons.json.gz",
+  "title": "Canyons",
+  "about": "Ever wider gaps. A long body on four feet: five bars, two motors.",
+  "hardship": true
+ },
+ {
+  "file": "boulders.json.gz",
+  "title": "Boulders",
+  "about": "Ever taller blocks. It climbs with two bars and one motor.",
+  "hardship": true
+ },
+ {
+  "file": "the-wild.json.gz",
+  "title": "The wild",
+  "about": "Gaps and blocks together. Three bars, two feet, one motor.",
+  "hardship": true
+ },
+ {
+  "file": "mountain.json.gz",
+  "title": "Mountain",
+  "about": "An ever steeper slope. Two bars and one motor.",
+  "hardship": true
+ },
+ {
+  "file": "caves.json.gz",
+  "title": "Caves",
+  "about": "An ever lower roof. It stays flat: two bars, one motor.",
+  "hardship": true
+ },
+ {
+  "file": "earthquake.json.gz",
+  "title": "Earthquake",
+  "about": "The ground shakes ever harder. Two bars and one motor.",
+  "hardship": true
+ },
+ {
+  "file": "high-jump.json.gz",
+  "title": "High jump",
+  "about": "Only height counts. Four bars and three motors.",
+  "hardship": true
+ }
+]

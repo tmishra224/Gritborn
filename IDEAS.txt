@@ -1,0 +1,22 @@
+IDEAS FOR LATER
+===============
+
+Nothing is waiting here at the moment.
+
+
+DONE
+====
+
+1. Let people run their own evolutions (24 December 2026)
+   Anyone who downloads the project double-clicks "Start Gritborn.bat", picks
+   a world, types a seed, and their own computer works out the evolution.
+   On GitHub since 26 December 2026.
+
+2. A better name and tagline (24 December 2026)
+   Gritborn. No blueprints. Only survivors.
+
+3. A clean start for new users (24 December 2026)
+   "Your evolutions" is empty the first time, and says what will fill it.
+
+4. An animated video tutorial (24 December 2026)
+   docs/tutorial.mp4, made by scripts/film.py.

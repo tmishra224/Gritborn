@@ -1,0 +1,5 @@
+{
+  "name": "low-gravity",
+  "physics": {"gravity": 1.62},
+  "evolution": {"population": 100, "tournament_size": 3}
+}
